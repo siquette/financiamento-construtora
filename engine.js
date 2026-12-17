@@ -116,18 +116,36 @@
     return { pessoas: ps, geral, semDono: Math.round((geral - soma(ps, p => p.pagou)) * 100) / 100 };
   }
 
+  // ---------- O que é obrigatório ----------
+  // Cada contrato tem grupos diferentes. A regra: começou um grupo, ele precisa estar inteiro; não tem o grupo, fica vazio.
+  // Preço e valor da CAIXA só são obrigatórios quando é o app que calcula a mensal: sem eles ela saía absurda ou negativa.
+  function exigidos(c) {
+    const L = [], D = v => deISO(v) != null, q = v => num(v) > 0, poe = (k, rot, ok) => L.push({ k, rot, ok }), zero = v => v === 0;
+    const serie = (n, qtd, valor, data) => { if (zero(c[qtd]) || !(q(c[qtd]) || q(c[valor]) || D(c[data]))) return; poe(qtd, n + ': quantidade', q(c[qtd])); poe(valor, n + ': valor', q(c[valor])); poe(data, n + ': data da 1ª', D(c[data])); };
+    const par = (n, valor, data) => { if (zero(c[valor]) || !(q(c[valor]) || D(c[data]))) return; poe(valor, n + ': valor', q(c[valor])); poe(data, n + ': data', D(c[data])); };
+    if (!zero(c.mensaisQtd) && (q(c.mensaisQtd) || D(c.mensaisData) || q(c.mensaisValor))) { if (!tem(c.mensaisValor)) { poe('preco', 'Preço do imóvel', q(c.preco)); poe('caixa', 'Valor financiado pela CAIXA', tem(c.caixa)); } }
+    serie('Anuais', 'anuaisQtd', 'anuaisValor', 'anuaisData');
+    if (!zero(c.mensaisQtd) && (q(c.mensaisQtd) || D(c.mensaisData) || q(c.mensaisValor))) { poe('mensaisQtd', 'Mensais: quantidade', q(c.mensaisQtd)); poe('mensaisData', 'Mensais: data da 1ª', D(c.mensaisData)); }
+    par('Entrada da corretagem', 'entValor', 'entData'); serie('Corretagem', 'corQtd', 'corValor', 'corData'); par('Última da corretagem', 'ultValor', 'ultData');
+    (c.outras || []).forEach((o, i) => { if (!o || !(q(o.valor) || D(o.data) || o.desc)) return; const n = o.desc || 'Outra parcela ' + (i + 1); poe(`outras.${i}.valor`, n + ': valor', q(o.valor)); poe(`outras.${i}.data`, n + ': data', D(o.data)); });
+    return L;
+  }
+  // Não impedem a conta, mas mudam o resultado ou deixam alguém de fora
+  const ajudam = c => [...(num(c.mensaisQtd) > 0 && !tem(c.mensaisValor) && !(c.incc || []).some(tem) ? [{ k: 'incc.0', rot: 'Correção do INCC, se já houve' }] : []), ...(num(c.n) > 1 ? (c.pessoas || []).slice(0, num(c.n)).map((p, i) => ({ k: `pessoas.${i}.nome`, rot: `Nome da pessoa ${i + 1}`, gente: true, ok: !!(p && p.nome) })).filter(x => !x.ok) : [])];
+
   // ---------- Junta tudo ----------
-  function calcular(S, hoje) {
-    const c = S.contrato, k = contrato(c), ds = [c.entData, c.corData, c.ultData, c.anuaisData, c.mensaisData, ...(c.outras || []).map(o => o && o.data)].map(deISO).filter(d => d != null);
-    if (!ds.length) return { pronto: false, k };
-    const cal = calendario(S.feriados, ano(Math.min(...ds)) - 1, ano(Math.max(...ds)) + 12), l = cronograma(c, k, cal); if (!l.length) return { pronto: false, k };
+  // opc.aceita: faz a conta mesmo com dado faltando, como o Excel faz. Serve para ler a planilha e para conferir contra ela.
+  function calcular(S, hoje, opc) {
+    const c = S.contrato, falta = exigidos(c).filter(x => !x.ok), k = contrato(c), ds = [c.entData, c.corData, c.ultData, c.anuaisData, c.mensaisData, ...(c.outras || []).map(o => o && o.data)].map(deISO).filter(d => d != null);
+    if (!ds.length || (falta.length && !(opc && opc.aceita))) return { pronto: false, k, falta, ajuda: [] };
+    const cal = calendario(S.feriados, ano(Math.min(...ds)) - 1, ano(Math.max(...ds)) + 12), l = cronograma(c, k, cal); if (!l.length) return { pronto: false, k, falta, ajuda: [] };
     const r = resumo(c, k, l), pg = pagamentos(l, S.pagos, c, hoje);
-    return { pronto: true, k, cal, l, r, pg, q: quemPagou(c, pg, S.extras) };
+    return { pronto: true, k, cal, l, r, pg, q: quemPagou(c, pg, S.extras), falta, ajuda: ajudam(c) };
   }
   // Nome de cada boleto, igual no app e na planilha do Google
   const NOME = { x: n => 'Outra ' + n, n: n => 'Anual ' + n, m: n => 'Mensal ' + n, e: () => 'Corretagem entrada', c: n => 'Corretagem ' + n, u: () => 'Corretagem última' };
   const nomeDe = id => NOME[id[0]](id.slice(1));
   const idDe = t => { const s = String(t || '').trim().toLowerCase().replace(/\s+/g, ' ').replace('ultima', 'última'); if (s === 'corretagem entrada') return 'e1'; if (s === 'corretagem última') return 'u1'; const m = /^(corretagem|anual|mensal|outra) (\d{1,3})$/.exec(s); if (!m) return null;
     const [p, max] = { corretagem: ['c', 36], anual: ['n', 10], mensal: ['m', 120], outra: ['x', 5] }[m[1]], n = +m[2]; return n >= 1 && n <= max ? p + n : null; };
-  return { SEM, GRUPOS, MAX, deISO, paraISO, ano, semana, maisMeses, num, tem, soma, cent, feriadosDoAno, calendario, caiEm, pagarAte, contrato, cronograma, resumo, pagamentos, quemPagou, calcular, nomeDe, idDe };
+  return { SEM, GRUPOS, MAX, deISO, paraISO, ano, semana, maisMeses, num, tem, soma, cent, feriadosDoAno, calendario, caiEm, pagarAte, contrato, cronograma, resumo, pagamentos, quemPagou, exigidos, calcular, nomeDe, idDe };
 });

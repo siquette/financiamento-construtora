@@ -17,7 +17,7 @@
       for (let r = 16; r <= 900; r++) { const q = d(F, 'A' + r); if (!q) continue; const sim = t(F, 'D' + r) !== 'Não', pd = padrao[t(F, 'C' + r)] !== false; if (sim !== pd) feriados.troca[q] = sim; }
     }
     // Na planilha a marca fica na linha. Aqui ela passa para a parcela que está naquela linha.
-    const R = M.calcular({ contrato: C, pagos: {}, extras: [], feriados }, 0), pagos = {}; let h = 1; while (h < 40 && t(P, 'A' + h) !== 'Vencimento') h++;
+    const R = M.calcular({ contrato: C, pagos: {}, extras: [], feriados }, 0, { aceita: true }), pagos = {}; let h = 1; while (h < 40 && t(P, 'A' + h) !== 'Vencimento') h++;
     if (R.pronto) R.l.forEach((x, i) => { const r = h + 1 + i; if (t(P, 'H' + r) !== 'Sim') return; const div = [...'OPQR'].map(c => n(P, c + r)), y = { data: d(P, 'I' + r), valor: n(P, 'K' + r), quem: t(P, 'N' + r), div: null }; if (div.some(v => v !== null)) y.div = div; pagos[x.id] = y; });
     const Q = W('Quem pagou'), extras = []; for (let r = 16; r <= 45; r++) if (n(Q, 'C' + r) !== null || t(Q, 'B' + r)) extras.push({ id: 'x' + r, data: d(Q, 'A' + r), desc: t(Q, 'B' + r), valor: n(Q, 'C' + r), quem: t(Q, 'D' + r) });
     return { contrato: C, pagos, extras, feriados };
