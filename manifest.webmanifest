@@ -1,0 +1,9 @@
+{
+  "name": "Parcelas da construtora", "short_name": "Construtora", "description": "Acompanhe o que você paga à construtora e a corretagem, parcela por parcela.",
+  "lang": "pt-BR", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#0b0814", "theme_color": "#0b0814", "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
