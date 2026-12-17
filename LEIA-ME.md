@@ -68,7 +68,9 @@ Abra pelo ícone, importe sua planilha e toque no aviso embaixo do nome para **E
 ## Para quem vai mexer no código
 
 - `engine.js`: as contas, iguais às da planilha. Cada parcela tem um código: `e1` entrada, `c1` a `c36` corretagem, `u1` última, `n1` a `n10` anuais, `m1` a `m120` mensais, `x1` a `x5` outras.
-- `app.js`, `graficos.js`, `temas.css`: telas, gráficos e visuais.
+- `app.js`, `graficos.js`: telas e gráficos.
+- `sistema.css` e `pecas.js`: o sistema visual, igual no app da CAIXA e no da construtora. Medidas, cores e peças (cartão, linha que abre, boleto, filtro, janelas, botão). Mudou um, copie para o outro app.
+- `temas.css`: cores e letras dos 4 visuais.
 - `importa.js`: lê o `.xlsx`.
 - `abas.js`: transforma os dados em abas e as abas em dados. Também junta mudanças de dois aparelhos.
 - `sincronia.js`: login e conversa com o Google.
